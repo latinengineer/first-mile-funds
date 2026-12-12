@@ -302,3 +302,11 @@ Tested with Tavily stubbed from `fixtures/tavily-bakery-raw.json` and a throwawa
 ⬜ **Eastern Market persona**: no saved Tavily output for it yet.
 
 ⬜ **`CLAUDE.md`** and the **key test script** (Phase 0, Irene): not started.
+
+### Tavily tuning, Eric (after reviewing the Tavily hackathon starter)
+
+✅ **`chunks_per_source: 5`** in `server/tavily.js` (default is 3, same credit cost). More page text per result, so `rank.js` can find deadlines and round dates that sit further down a program page.
+
+✅ **Partial results survive.** The two queries now run with `Promise.allSettled`: if one fails, the search keeps the other's results and logs a warning; it only fails when both do. Tested with a stubbed fetch.
+
+Not adopted: `time_range` (program pages are often months old, so it would hide real programs) and the Tavily SDK (direct REST calls need no dependency).
