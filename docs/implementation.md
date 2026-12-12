@@ -113,6 +113,8 @@ Both halves meet at one JSON shape. Write it together in Phase 0, commit it, and
 
 Times assume the 60-minute build from the PRD. The **Eric** and **Irene** columns run in parallel.
 
+**Cross-checks:** every phase ends with a review swap. **Irene checks Eric's work and Eric checks Irene's work.** A PR merges only after the other person (or their Claude, with the person's OK) has reviewed it. Each check below takes about 2 minutes.
+
 ### Phase 0: Set up together (minutes 0–10)
 
 | Eric | Irene |
@@ -120,6 +122,10 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 | Turn on GitHub Pages (Settings → Pages → Source: GitHub Actions). | Write `contract/match.schema.json` and `fixtures/sample-response.json` from §3. |
 | Create a Cloudflare account/Worker, `wrangler login`, and add both API keys as secrets. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
 | Make the empty folders `site/`, `worker/` and `.github/workflows/`. | Get Tavily and Anthropic keys working from a local test script. |
+
+**Cross-check:**
+- **Irene checks Eric:** Pages is on, the Worker exists, `wrangler secret list` shows both keys, and no key is in the repo.
+- **Eric checks Irene:** the schema matches what the UI needs to render (every field on a card), the fixture is valid against the schema, and CLAUDE.md rules are clear.
 
 **Exit:** contract, fixtures and CLAUDE.md merged to `main`. Both people pull.
 
@@ -132,6 +138,10 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 | `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `worker/src/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`. |
 | `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. |
 
+**Cross-check:**
+- **Irene checks Eric:** the Tavily queries and domain list find real programs for both personas; `index.js` passes results to `rank.js` in the agreed shape; the UI shows every contract field, including expired and null states.
+- **Eric checks Irene:** the prompt forbids invented facts and "you qualify"; `rank.js` output passes the schema for both personas; `checks.js` really drops source-less cards and labels expired deadlines.
+
 **Exit:** UI renders fixture cards on GitHub Pages; ranking returns valid JSON locally.
 
 ### Phase 2: Connect and deploy (minutes 35–45)
@@ -140,6 +150,10 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 |---|---|
 | `wrangler deploy` the Worker; put the Worker URL in `site/config.js`; switch off mock mode. | Merge `rank.js`, `prompts.js` and `checks.js` into `worker/` (Eric's `index.js` already imports them). |
 | `.github/workflows/pages.yml` deploys `site/` on every push to `main`. | Run both personas against the live Worker and fix any prompt problems. |
+
+**Cross-check:**
+- **Irene checks Eric:** open the public URL on her own computer, run a persona, confirm CORS works and mock mode is off.
+- **Eric checks Irene:** run both personas through the live API and confirm the ranking changes sensibly between the bakery and the food startup.
 
 **Exit:** the public Pages URL returns real, ranked results.
 
@@ -150,11 +164,19 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 | Test on a phone: layout, spinner, error message if the API fails. | Click every source link for both personas. Confirm no invented deadlines or programs. |
 | Add the hero image and tagline to the page header. | Verify the domain list in PRD §8 and fix bad domains in a note to Eric (or a small PR on `tavily.js` after asking). |
 
+**Cross-check:**
+- **Irene checks Eric:** try the page on her own phone and report anything hard to read or tap.
+- **Eric checks Irene:** spot-check 3 of the source links she verified and confirm the domain fixes landed.
+
 ### Phase 4: Demo prep (minutes 55–60)
 
 | Eric | Irene |
 |---|---|
 | Record a backup screen capture of both personas. | Own the pitch: tagline, Woodward 1909 story, problem, live demo script (PRD §12). |
+
+**Cross-check:**
+- **Irene checks Eric:** watch the backup recording; it shows both personas and a deadline flag.
+- **Eric checks Irene:** do a timed run-through of the pitch with the live site; it fits in 3 minutes.
 
 ### Stretch (only if Phases 0–4 are done)
 
@@ -166,6 +188,8 @@ Split so each person still owns their own files:
 | S4 Neighborhood boost: ZIP → neighborhood added to queries in `tavily.js`. | S2 Spanish/Arabic toggle: translate fields in `rank.js`. |
 | UI for the draft and language toggle in `site/`. | S3 Optional ownership question in the prompt and contract (update the schema together). |
 
+Same rule for stretch work: Irene reviews Eric's stretch PRs, and Eric reviews Irene's.
+
 ## 5. Equal split at a glance
 
 | Area | Eric | Irene |
@@ -174,6 +198,7 @@ Split so each person still owns their own files:
 | Core build | Tavily search, API glue, whole front end | Claude ranking, prompts, source checks |
 | Ship | Worker deploy, Pages workflow, phone testing | Live persona testing, link and fact checks |
 | Demo | Backup recording | Pitch and live demo |
+| Reviews | Checks all of Irene's PRs | Checks all of Eric's PRs |
 | Stretch | QR, neighborhood boost, stretch UI | Draft answers, translation, ownership question |
 
 ## 6. Working in parallel with two Claudes
@@ -187,10 +212,11 @@ Split so each person still owns their own files:
 2. Never change `contract/match.schema.json` alone. Both people agree first.
 3. Pull `main` before starting each phase: `git pull origin main`.
 4. Small PRs, merged often (at least once per phase). Squash-merge.
-5. Never commit `.env` or keys. `.env` is already in `.gitignore`.
-6. Every program shown must cite a URL Tavily returned. No programs from memory.
+5. **Cross-review:** Eric's PRs are reviewed by Irene; Irene's PRs are reviewed by Eric. Request the other person as reviewer on every PR. Don't merge your own PR until they approve, unless they're unreachable and the phase is ending (then say so in the PR).
+6. Never commit `.env` or keys. `.env` is already in `.gitignore`.
+7. Every program shown must cite a URL Tavily returned. No programs from memory.
 
-**Sync points.** A quick check-in at the end of each phase: what merged, what's blocked, whether the contract still holds.
+**Sync points.** A quick check-in at the end of each phase: swap reviews, then what merged, what's blocked, and whether the contract still holds.
 
 **If a merge conflict happens:** the person whose PR is second pulls `main`, fixes the conflict on their branch, and pushes again. Never force-push to `main`.
 
@@ -203,6 +229,7 @@ Split so each person still owns their own files:
 - [ ] Disclaimer visible.
 - [ ] No keys in the repo (`git ls-files | grep -i env` shows no `.env` file).
 - [ ] Backup recording saved.
+- [ ] Every merged PR was reviewed by the other person.
 
 ## 8. Open questions
 
