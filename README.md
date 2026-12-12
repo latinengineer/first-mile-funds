@@ -4,6 +4,10 @@
 
 **Woodward paved the first mile. Your block is next.**
 
+*By **Team Book Smart**: Eric & Irene, from Book Tower, Detroit.*
+
+First Mile Funds lets a Detroit small business owner describe their business in plain words, then uses Tavily to find public grants, loans and incentives that are open right now. Claude ranks each one by how well the business fits, explains why and flags deadlines, so owners find the money meant for them in minutes, not weeks.
+
 Detroit has millions in public money for small businesses — Motor City Match, DEGC, the Detroit Startup Fund, MEDC, the SBA and more. Each has its own rules, rounds and deadlines, and owners don't have time to track them.
 
 An owner describes their business in plain words: *"family bakery in Corktown looking to add a storefront."* **Tavily** searches live for grants, loans and incentives that are open right now. **Claude** ranks each one by fit, explains why, flags the deadlines and drafts the first application answers.
@@ -26,11 +30,13 @@ Built at Claude Community x Tavily Build Day, Detroit. Track: **Main Street**.
 ## Scope
 No login, no database. Drafts are starting points for the owner to edit, not submissions. Deadlines and eligibility must be confirmed on the funder's own page — the app links straight to it.
 
-## Team
+## Team Book Smart
+Eric & Irene, from Book Tower, Detroit. Full split and cross-checks: [docs/implementation.md](docs/implementation.md).
+
 | Who | Owns |
 |---|---|
+| Eric | Tavily calls, one-page UI, hosting (GitHub Pages + Worker) |
 | Irene | Ranking logic, prompts, source checks, pitch |
-| Teammate | Tavily calls, one-page UI |
 
 ## Keys
 `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` go in `.env`. Never commit it.
