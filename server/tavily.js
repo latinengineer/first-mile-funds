@@ -59,6 +59,7 @@ async function searchOne(query, apiKey) {
       query,
       search_depth: "advanced",
       max_results: 5,
+      chunks_per_source: 5, // default is 3; more page text so Claude can find deadlines and round dates
       include_domains: INCLUDE_DOMAINS,
     }),
   });
@@ -84,7 +85,12 @@ function canonical(url) {
 export async function searchPrograms(profile, apiKey = process.env.TAVILY_API_KEY) {
   if (!apiKey) throw new Error("TAVILY_API_KEY is not set (add it to .env)");
   const queries = buildQueries(profile);
-  const batches = await Promise.all(queries.map((q) => searchOne(q, apiKey)));
+  // Keep whatever comes back: one failed query shouldn't sink the search.
+  const settled = await Promise.allSettled(queries.map((q) => searchOne(q, apiKey)));
+  const failures = settled.filter((s) => s.status === "rejected");
+  if (failures.length === settled.length) throw failures[0].reason;
+  for (const f of failures) console.warn("[tavily] one query failed:", f.reason?.message || f.reason);
+  const batches = settled.map((s) => (s.status === "fulfilled" ? s.value : []));
 
   const byUrl = new Map();
   batches.forEach((results, i) => {
