@@ -108,8 +108,8 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 | Eric | Irene |
 |---|---|
 | ✅ Scaffold `server/` and `site/`, confirm the server starts and serves a blank page. (See §9.) | ✅ Write `fixtures/sample-response.json` from §3 — that file *is* the contract. |
-| ⬜ Put both keys in `.env` locally (copy `.env.example`). ✅ Confirmed `.env` is ignored by git. | ⬜ Write `CLAUDE.md` (rules for both Claudes, see §6). |
-| — | ⬜ Hit Tavily and Claude once each from a test script to prove the keys work. |
+| ⬜ Put both keys in `.env` locally (copy `.env.example`). ✅ Confirmed `.env` is ignored by git. | ✅ Write `CLAUDE.md` (rules for both Claudes, see §6). |
+| — | ✅ Hit Tavily and Claude once each from a test script to prove the keys work (`npm run check-keys`; live run needs keys in `.env`). |
 
 **Cross-check:**
 - **Irene checks Eric:** the server starts, `.env` holds both keys, and `git ls-files | grep -i env` shows no `.env` in the repo.
@@ -301,7 +301,11 @@ Tested with Tavily stubbed from `fixtures/tavily-bakery-raw.json` and a throwawa
 
 ⬜ **Eastern Market persona**: no saved Tavily output for it yet.
 
-⬜ **`CLAUDE.md`** and the **key test script** (Phase 0, Irene): not started.
+✅ **`CLAUDE.md`** (written by Eric's Claude at Eric's request, for Irene's Phase 0): the §6 rules plus file ownership by name, "never say you qualify", the fixture as the contract, and the ✅ update rule for this file.
+
+✅ **`server/check-keys.js`** (`npm run check-keys`, written by Eric's Claude at Eric's request): one tiny Tavily search and one tiny Claude message, using the same endpoint, headers and model as `tavily.js` and `rank.js`. Prints ✅/❌ per service, never the keys, exits 1 if either fails. Tested without keys: both report "not set in .env". ⬜ Live run on a laptop with both keys.
+
+⬜ **Cross-check by Eric (Phase 0):** fixture has every field a card needs ✅ (all §3 fields, facts match the saved Tavily run). CLAUDE.md rules clear: Irene to read and confirm.
 
 ### Tavily tuning, Eric (after reviewing the Tavily hackathon starter)
 
