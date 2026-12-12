@@ -107,8 +107,8 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| Scaffold `server/` and `site/`, confirm the server starts and serves a blank page. | Write `fixtures/sample-response.json` from §3 — that file *is* the contract. |
-| Put both keys in `.env` locally. Confirm `.env` is ignored by git. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
+| ✅ Scaffold `server/` and `site/`, confirm the server starts and serves a blank page. (See §9.) | Write `fixtures/sample-response.json` from §3 — that file *is* the contract. |
+| ⬜ Put both keys in `.env` locally (copy `.env.example`). ✅ Confirmed `.env` is ignored by git. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
 | — | Hit Tavily and Claude once each from a test script to prove the keys work. |
 
 **Cross-check:**
@@ -217,3 +217,26 @@ Use a pull request only for a change to the plan itself that the other person sh
 
 1. Plain HTML/JS and a small Node server (assumed here, fastest), or something one of you knows better?
 2. Who screen-records the demo, and on whose laptop does the final run happen?
+
+## 9. Implementation status
+
+Legend: ✅ done · ⬜ not done yet. Updated as each step lands.
+
+### Phase 0, Eric
+
+✅ **Scaffold `server/` and `site/`**, server starts and serves a page (tested on localhost: `/`, `/styles.css`, `/health`, `/fixtures/...` return 200; path traversal returns 404).
+
+| File | What it does now |
+|---|---|
+| `package.json` | `"type": "module"` so all `server/*.js` files use `import`/`export`; `npm start` runs the server. No dependencies. Needs Node 20.12+ (for `process.loadEnvFile`). |
+| `server/index.js` | Plain Node `http` server on port 3000 (`PORT` to change). Loads `.env` from the repo root. Serves `site/` at `/` and `fixtures/` at `/fixtures/`. `GET /health` reports whether `TAVILY_API_KEY` and `ANTHROPIC_API_KEY` are set (true/false, never the values). `POST /match` returns 501 until Phase 2 wires `tavily → rank → checks`. |
+| `site/index.html` | Placeholder page with title and tagline; loads `styles.css` and `app.js`. Form and cards come in Phase 1. |
+| `site/styles.css` | Minimal mobile-width base style. |
+| `site/app.js` | Stub with `MOCK_MODE = true`; Phase 1 renders `/fixtures/sample-response.json`. |
+| `.env.example` | Names the two keys. Copy to `.env`. |
+
+For Irene: `rank.js`, `prompts.js` and `checks.js` go in `server/` as ES modules (`export`), and `index.js` will `import` them in Phase 2.
+
+✅ `.env` is git-ignored (`git check-ignore .env` matches `.gitignore`).
+
+⬜ **Keys in `.env`** (Eric, on his laptop): `cp .env.example .env`, fill both keys, run `npm start`, open `http://localhost:3000/health` and confirm both show `true`.
