@@ -119,9 +119,9 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| Turn on GitHub Pages (Settings → Pages → Source: GitHub Actions). | Write `contract/match.schema.json` and `fixtures/sample-response.json` from §3. |
-| Create a Cloudflare account/Worker, `wrangler login`, and add both API keys as secrets. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
-| Make the empty folders `site/`, `worker/` and `.github/workflows/`. | Get Tavily and Anthropic keys working from a local test script. |
+| ⬜ Turn on GitHub Pages (Settings → Pages → Source: GitHub Actions). Manual: the workflow is ready, Pages still needs switching on. | Write `contract/match.schema.json` and `fixtures/sample-response.json` from §3. |
+| ⬜ Create a Cloudflare account/Worker, `wrangler login`, and add both API keys as secrets. Manual: `wrangler.toml` and a stub Worker are ready to deploy. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
+| ✅ Make the empty folders `site/`, `worker/` and `.github/workflows/`. (Done in PR #6, see §9.) | Get Tavily and Anthropic keys working from a local test script. |
 
 **Cross-check:**
 - **Irene checks Eric:** Pages is on, the Worker exists, `wrangler secret list` shows both keys, and no key is in the repo.
@@ -236,3 +236,36 @@ Same rule for stretch work: Irene reviews Eric's stretch PRs, and Eric reviews I
 1. Cloudflare Workers, or does the team prefer Vercel/Netlify for the API? [ASSUMPTION: Cloudflare]
 2. Which Cloudflare (or Vercel) account holds the keys, and who pays if usage spikes? (Free tiers should cover a demo.)
 3. Plain HTML/JS for the front end (assumed here, fastest), or a framework one of you knows better?
+
+## 9. Implementation status
+
+Legend: ✅ done · ⬜ not done yet. Updated as each step lands.
+
+### Phase 0, Eric (PR #6)
+
+✅ **Folders and stubs** created, Eric-owned files only:
+
+| File | What it does now |
+|---|---|
+| `site/index.html` | Placeholder page with title and tagline; loads `config.js` and `app.js`. Form and cards come in Phase 1. |
+| `site/styles.css` | Minimal mobile-width base style. |
+| `site/config.js` | `window.FMF_CONFIG` with `API_URL` (placeholder `workers.dev` URL) and `MOCK_MODE: true`. |
+| `site/app.js` | Empty stub for Phase 1. |
+| `worker/wrangler.toml` | Worker `first-mile-funds`, entry `src/index.js`, var `ALLOWED_ORIGIN = https://latinengineer.github.io`. No keys in the file. |
+| `worker/src/index.js` | Stub Worker: CORS (Pages origin + localhost), `OPTIONS` preflight, `GET /health` returns whether `TAVILY_API_KEY` and `ANTHROPIC_API_KEY` are set (true/false only, never the values), `POST /match` returns 501 until Phase 1. Tested locally with Node. |
+| `worker/.dev.vars.example` | Template for local secrets; copy to `.dev.vars` for `wrangler dev`. |
+| `worker/.gitignore` | Ignores `.dev.vars`, `.wrangler/`, `node_modules/` (root `.gitignore` doesn't cover `.dev.vars`). |
+| `.github/workflows/pages.yml` | On push to `main` (changes in `site/`, `fixtures/` or the workflow) or manual run: copies `site/` and `fixtures/` into `_site/` and deploys to GitHub Pages. |
+
+⬜ **Turn on GitHub Pages** (Eric, manual): Settings → Pages → Source: GitHub Actions. Couldn't be done from Claude's session.
+
+⬜ **Deploy the Worker with secrets** (Eric, manual), in `worker/`:
+```
+npx wrangler login
+npx wrangler secret put TAVILY_API_KEY
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler deploy
+```
+Then open `https://first-mile-funds.<subdomain>.workers.dev/health` and confirm both keys show `true`, and put that URL (with `/match`) in `site/config.js` in Phase 2.
+
+⬜ **Cross-check by Irene** on PR #6.
