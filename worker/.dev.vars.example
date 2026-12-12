@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npx wrangler dev`. Never commit .dev.vars.
+TAVILY_API_KEY=
+ANTHROPIC_API_KEY=
