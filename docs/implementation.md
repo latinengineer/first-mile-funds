@@ -145,8 +145,8 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| Shrink the browser to phone width: layout, spinner, error message if the API fails. | Click every source link for both personas. Confirm no invented deadlines or programs. |
-| Add the hero image and tagline to the page header. | Verify the domain list in PRD §8 and fix bad domains in a note to Eric (or a small PR on `tavily.js` after asking). |
+| ✅ Shrink the browser to phone width: layout, spinner, error message if the API fails. | Click every source link for both personas. Confirm no invented deadlines or programs. |
+| ✅ Add the hero image and tagline to the page header. | Verify the domain list in PRD §8 and fix bad domains in a note to Eric (or a small PR on `tavily.js` after asking). |
 
 **Cross-check:**
 - **Irene checks Eric:** try the page on her own phone and report anything hard to read or tap.
@@ -273,4 +273,15 @@ Tested with Tavily stubbed from `fixtures/tavily-bakery-raw.json` and a throwawa
 **Waiting on Irene:** `server/rank.js` (`rankResults`) and `server/checks.js` (`applyChecks`) on `main`, plus `fixtures/sample-response.json` for the mock view. Nothing in Eric's code needs to change when they land.
 
 ⬜ **Live run by Eric**: with both keys in `.env`, `npm run smoke`, then `npm start` and try both personas at `http://localhost:3000`.
+
+### Phase 3, Eric
+
+✅ **Hero image and tagline in the header.** `site/index.html` shows `assets/first-mile-funds-hero.png` (the README image) full-bleed on phones and with rounded corners from 704px up, with alt text. The tagline "Woodward paved the first mile. Your block is next." sits under it as real text, since the image's own lettering is too small to read on a phone. The page `<h1>` stays for screen readers. `server/index.js` now serves `/assets/`.
+
+✅ **Phone-width pass** (Chromium at 390×844, no sideways scroll):
+- Layout: form fields stack in one column, tap targets are at least 44px.
+- Spinner: now says "This usually takes 10–30 seconds" and scrolls into view after you tap **Find my funds**.
+- Error message: tested with Tavily returning 500. The page shows "Live search didn't work (…). Showing sample results instead" above sample cards. Added a 60-second timeout so the spinner never hangs, and plain messages for "couldn't reach the server" and "the search took too long".
+
+⬜ **Cross-check by Irene:** try the page on her own phone and report anything hard to read or tap.
 
