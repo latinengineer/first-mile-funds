@@ -120,6 +120,9 @@ One page, one button, one results list.
 - If Claude cannot find a deadline on the page, say **"unknown — check source"**. Never invent one.
 - Claude may only cite facts present in the retrieved page content. Prompt instructs: if not in sources, say you don't know.
 - Prefer official domains (.gov, program sites) over news articles; news can be used to discover a program, but the card links to the official page when found.
+- **Next round.** When a page lists a round schedule, extract the next opening date into `next_round_opens` and show it on the card: *"Closed — next round opens {date}."* Only from the page; never estimated. If the page shows a schedule but no future round, say *"next round not announced."*
+
+**Why this rule exists.** A live Tavily run on 2026-12-12 returned Motor City Match **Round 33 closed** (ran Sept 1 – Oct 1), Detroit Legacy Business Project **Round 4 closed** (Oct 5), and DEGC's five-program push running July–October. In December, most Detroit rounds are between cycles. A tool that only shows what is open today would return almost nothing and look broken. Telling an owner *what is closed and when it reopens* is the useful answer, and it is the honest one. Raw search output is saved at `fixtures/tavily-bakery-raw.json`.
 
 ## 8. Curated source list (Tavily `include_domains`)
 
@@ -155,8 +158,8 @@ Starting list [ASSUMPTION: confirm each is live and relevant during build]:
 - **Queries (template):** `"{use_of_funds} grant OR loan small business Detroit {year}"` and `"small business funding program Detroit {business_age} open application"`.
 - **Model:** latest Claude Sonnet for speed. One call, JSON only.
 - **Output contract** (array, max 5):
-  `{program, provider, fit: "likely"|"possible"|"long_shot", why: [string], deadline: string|null, deadline_status: "open"|"rolling"|"unknown"|"expired", source_url, found_on, contact}`
-- **Prompt rules:** use only facts in the provided page text; if a deadline or contact isn't there, return null; never say "you qualify".
+  `{program, provider, fit: "likely"|"possible"|"long_shot", why: [string], deadline: string|null, deadline_status: "open"|"rolling"|"unknown"|"expired", next_round_opens: string|null, source_url, found_on, contact}`
+- **Prompt rules:** use only facts in the provided page text; if a deadline, next round date or contact isn't there, return null; never say "you qualify".
 - **Latency:** target < 30 s. Spinner while waiting.
 
 ## 10. Privacy and safety

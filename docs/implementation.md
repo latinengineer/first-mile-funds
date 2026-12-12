@@ -82,6 +82,7 @@ Both halves meet at one JSON shape. Write it together in Phase 0, commit it, and
       "why": ["Detroit business with a physical storefront", "Façade work is an eligible use"],
       "deadline": "2027-01-15",
       "deadline_status": "open",
+      "next_round_opens": null,
       "source_url": "https://...",
       "found_on": "2026-12-12",
       "contact": "info@... / (313) ..."
@@ -91,6 +92,7 @@ Both halves meet at one JSON shape. Write it together in Phase 0, commit it, and
 ```
 - `fit`: `likely` | `possible` | `long_shot`
 - `deadline_status`: `open` | `rolling` | `unknown` | `expired`
+- `next_round_opens`: date the next round opens, when the page lists a schedule. `null` otherwise. Never estimated. Shown as "Closed — next round opens {date}" (PRD §7).
 - At most 5 results. `deadline` and `contact` may be `null`. `source_url` is never null.
 
 [ASSUMPTION] The example values above are placeholders, not verified program facts.
@@ -121,7 +123,7 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 |---|---|
 | `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
 | `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
-| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`. |
+| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`, and pass through `next_round_opens`. |
 | `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. |
 
 **Cross-check:**
