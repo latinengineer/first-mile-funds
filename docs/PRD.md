@@ -30,10 +30,12 @@ Existing lists are static, go stale fast, and don't tell an owner "this one fits
 
 An owner describes their business in plain words. First Mile Funds:
 
-1. Asks a few **eligibility questions** up front.
+1. Takes a plain-language description plus a few basics.
 2. Uses **Tavily** to search live, trusted sources for open grants, loans and incentives.
-3. Uses **Claude** to rank each program by fit, explain why in plain language, flag deadlines and stale listings, and **draft first answers** for the application.
-4. Links every match to its **source page, the date we found it, and a real human contact**.
+3. Uses **Claude** to rank each program by fit, explain why in plain language, and flag deadlines and stale listings.
+4. Links every match to its **source page and the date we found it**.
+
+Drafting first application answers and surfacing a named contact are the next step (S1, §6.2), not in the 60-minute MVP.
 
 We say **"likely fit"**, never "you qualify."
 
@@ -177,14 +179,19 @@ Starting list [ASSUMPTION: confirm each is live and relevant during build]:
 - Applications started from a draft.
 - Feedback from navigators at support orgs.
 
-## 12. Demo script (3 minutes)
+## 12. Demo script (2 minutes — submission caps video at 2:00)
 
-1. Open with the tagline and the Woodward 1909 story (15 s).
-2. Problem: scattered programs, missed deadlines (30 s).
-3. Live: Maria's Corktown bakery → ranked cards, show a deadline flag and a "Talk to a person" contact (60 s).
-4. If S1 is built: click "Help me start this application" → draft answers (30 s). Otherwise, open a source link and the contact.
-5. Live: Andre at Eastern Market → different results, show why (30 s).
-6. Close: stretch features (Spanish/Arabic, text-your-business, QR at TechTown) and the next mile: permits (15 s).
+| Time | Beat |
+|---|---|
+| 0:00–0:10 | Tagline on screen. Say it out loud: Detroit has millions in public money for small businesses, and owners can't find it. |
+| 0:10–0:25 | Problem: scattered across Motor City Match, DEGC, MEDC and the SBA, each with its own rules, rounds and deadlines. |
+| 0:25–1:15 | Live: Maria's Corktown bakery. Ranked cards. Point out loud at one source link and one deadline state. |
+| 1:15–1:45 | Live: Andre at Eastern Market. Different results. Say why the ranking changed. |
+| 1:45–2:00 | Close: Tavily searched live, Claude ranked the fit. Next: draft the application. |
+
+Narrate throughout — the judge watches **and listens**. Say "Detroit" and who it helps within the first 10 seconds.
+
+Cut from the 3-minute version: the Woodward 1909 story, the stretch-feature close, and the permits teaser.
 
 ## 13. Build plan (60 minutes)
 
