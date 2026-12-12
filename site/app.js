@@ -1,7 +1,8 @@
 // Front end (Eric): form, personas, spinner, result cards.
-// Mock mode (default) renders fixtures/sample-response.json with no API calls.
-// Live mode: open the page with ?mode=live (Phase 2 flips the default).
-const MOCK_MODE = new URLSearchParams(location.search).get("mode") !== "live";
+// Live mode (default) calls POST /match. Add ?mode=mock to the URL to render
+// fixtures/sample-response.json with no API calls (demo fallback).
+// If the live search fails, the page falls back to the sample automatically and says so.
+const MOCK_MODE = new URLSearchParams(location.search).get("mode") === "mock";
 
 const PERSONAS = {
   bakery: {
@@ -99,11 +100,29 @@ async function getMock() {
   return { data: FALLBACK_SAMPLE, note: "Demo mode: placeholder cards (sample fixture not added yet)." };
 }
 
+class RankNotReady extends Error {
+  constructor(data) { super(data.detail); this.data = data; }
+}
+
 async function getLive(profile) {
   const res = await fetch("/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 503 && data.error === "rank_not_ready") throw new RankNotReady(data);
   if (!res.ok) throw new Error(data.detail || `Search failed (${res.status})`);
   return { data };
+}
+
+// Shown while ranking isn't connected: the official pages Tavily found, unranked.
+function renderSources(data) {
+  const items = (data.sources || []).map((s) => {
+    const url = safeUrl(s.url);
+    if (!url) return "";
+    return `<article class="card"><h2><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || url)}</a></h2>
+      <p class="provider">${esc(new URL(url).hostname.replace(/^www\./, ""))} <span class="found">· found on ${esc(fmtDate(data.searched_at) || "today")}</span></p>
+      ${s.snippet ? `<p>${esc(s.snippet)}…</p>` : ""}</article>`;
+  }).filter(Boolean);
+  statusEl.innerHTML = `<p class="notice">${esc(data.detail)}</p>`;
+  resultsEl.innerHTML = items.join("") || `<p class="notice">No official pages matched.</p>`;
 }
 
 function readForm() {
@@ -133,7 +152,12 @@ form.addEventListener("submit", async (e) => {
     const { data, note } = MOCK_MODE ? await getMock() : await getLive(profile);
     render(data, note);
   } catch (err) {
-    statusEl.innerHTML = `<p class="notice">Sorry, the search didn't work: ${esc(err.message)}. Please try again.</p>`;
+    if (err instanceof RankNotReady) {
+      renderSources(err.data);
+    } else {
+      const { data } = await getMock();
+      render(data, `Live search didn't work (${err.message}). Showing sample results instead; try again in a moment.`);
+    }
   } finally {
     btn.disabled = false;
   }

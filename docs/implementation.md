@@ -136,8 +136,8 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| Wire `index.js` to call `tavily → rank → checks`; switch the front end off mock mode. | Drop `rank.js`, `prompts.js` and `checks.js` into `server/` (Eric's `index.js` imports them). |
-| Cross-check: run Irene's checks against a live Tavily reply and confirm no card lacks a source. | Run both personas end to end and fix prompt problems. |
+| ✅ Wire `index.js` to call `tavily → rank → checks`; switch the front end off mock mode. (See §9.) | Drop `rank.js`, `prompts.js` and `checks.js` into `server/` (Eric's `index.js` imports them). |
+| ⬜ Cross-check: run Irene's checks against a live Tavily reply and confirm no card lacks a source. Ready: `npm run smoke` does this once `checks.js` lands. | Run both personas end to end and fix prompt problems. |
 
 **Exit:** localhost returns real, ranked results for both personas.
 
@@ -253,7 +253,24 @@ For Irene: `rank.js`, `prompts.js` and `checks.js` go in `server/` as ES modules
 
 ✅ **`site/index.html` + `styles.css`**: mobile-first form (description, ZIP, business age, revenue band, use of funds), two persona buttons (Corktown bakery, Eastern Market food startup) that fill the form, disclaimer footer. 44px tap targets; two-column fields from 560px up. Checked at 390px phone width.
 
-✅ **`site/app.js`**: validates, shows the "Searching Detroit and Michigan programs…" spinner, renders up to 5 cards: fit badge, program, provider, 1–2 "why" lines, deadline (open date / rolling / unknown — check source / **Closed {date} — next round opens {date}** or "next round not announced"), contact or "see source page", source link with "found on {date}". Cards with no valid http(s) source are not shown. All text is HTML-escaped. **Mock mode is the default**: it renders `/fixtures/sample-response.json`, or three placeholder cards (open, expired with next round, unknown) until Irene's fixture is on `main`. Add `?mode=live` to the URL to call `/match` instead; Phase 2 flips the default.
+✅ **`site/app.js`**: validates, shows the "Searching Detroit and Michigan programs…" spinner, renders up to 5 cards: fit badge, program, provider, 1–2 "why" lines, deadline (open date / rolling / unknown — check source / **Closed {date} — next round opens {date}** or "next round not announced"), contact or "see source page", source link with "found on {date}". Cards with no valid http(s) source are not shown. All text is HTML-escaped. **Mock mode is the default**: it renders `/fixtures/sample-response.json`, or three placeholder cards (open, expired with next round, unknown) until Irene's fixture is on `main`. Phase 2 flipped this: live is now the default (see below).
 
 ⬜ **Cross-check by Irene** on the Phase 1 PR.
+
+### Phase 2, Eric
+
+✅ **Pipeline wired** in a new `server/pipeline.js`: `runMatch(profile)` runs `searchPrograms → rankResults → applyChecks` and returns `{searched_at, results}` (max 5). Logs timing per step (`[match] tavily …ms, rank …ms, N cards`). Accepts either an array or `{results}` from Irene's functions. If `checks.js` isn't there yet, it still drops any card without an http(s) `source_url` (no source, no card). `server/index.js` now just validates and calls `runMatch`.
+
+✅ **Front end switched off mock mode.** `site/app.js` calls `POST /match` by default.
+- `?mode=mock` in the URL forces the sample cards (demo fallback).
+- If the live search fails (Tavily or Claude down, bad key), the page shows the sample cards with a notice saying the live search didn't work.
+- While `rank.js` isn't on `main`, the server returns 503 `rank_not_ready` with up to 8 unranked official pages from Tavily (title, link, snippet, found on), and the page shows those under a notice instead of failing.
+
+✅ **`npm run smoke`** (`server/smoke.js`): runs both personas through the real pipeline, prints each card (fit, program, deadline status, next round, source), and exits non-zero if any card has no source or a persona gets fewer than 3 cards. Before `rank.js` lands it lists the Tavily sources instead. This is the Phase 2 cross-check tool.
+
+Tested with Tavily stubbed from `fixtures/tavily-bakery-raw.json` and a throwaway `rank.js` stand-in (not committed): unranked-sources view, Tavily-failure fallback, and ranked cards with a source-less card correctly dropped. No live Tavily or Claude call yet (no keys in Claude's environment).
+
+**Waiting on Irene:** `server/rank.js` (`rankResults`) and `server/checks.js` (`applyChecks`) on `main`, plus `fixtures/sample-response.json` for the mock view. Nothing in Eric's code needs to change when they land.
+
+⬜ **Live run by Eric**: with both keys in `.env`, `npm run smoke`, then `npm start` and try both personas at `http://localhost:3000`.
 

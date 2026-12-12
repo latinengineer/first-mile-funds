@@ -2,10 +2,10 @@
 // Run from the repo root: npm start  (or: node server/index.js)
 // Keys come from .env in the repo root (git-ignored). See .env.example.
 import http from "node:http";
-import { readFile, access } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { searchPrograms } from "./tavily.js";
+import { runMatch, RankNotReady } from "./pipeline.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(ROOT, "site");
@@ -63,15 +63,6 @@ function validateProfile(p) {
   return null;
 }
 
-// Irene's modules (server/rank.js, server/checks.js). Loaded lazily so the server
-// still starts before they land. Expected exports (agree with Irene):
-//   rank.js:   export async function rankResults(profile, sources) -> results[]
-//   checks.js: export function applyChecks(results, { today }) -> results[]
-async function loadOptional(name) {
-  try { await access(join(ROOT, "server", name)); } catch { return null; }
-  return import(`./${name}`);
-}
-
 async function handleMatch(req, res) {
   let profile;
   try { profile = JSON.parse(await readBody(req)); } catch {
@@ -80,23 +71,17 @@ async function handleMatch(req, res) {
   const invalid = validateProfile(profile);
   if (invalid) return sendJson(res, 400, { error: "bad_request", detail: invalid });
 
-  const today = new Date().toISOString().slice(0, 10);
   try {
-    const sources = await searchPrograms(profile);
-    const rank = await loadOptional("rank.js");
-    const checks = await loadOptional("checks.js");
-    if (!rank) {
+    return sendJson(res, 200, await runMatch(profile));
+  } catch (e) {
+    if (e instanceof RankNotReady) {
       return sendJson(res, 503, {
         error: "rank_not_ready",
-        detail: "server/rank.js is not on main yet; showing Tavily sources only.",
-        searched_at: today,
-        sources: sources.map(({ url, title, score }) => ({ url, title, score })),
+        detail: "Ranking isn't connected yet; showing the official pages Tavily found, unranked.",
+        searched_at: new Date().toISOString().slice(0, 10),
+        sources: e.sources.slice(0, 8).map(({ url, title, content }) => ({ url, title, snippet: (content || "").slice(0, 240) })),
       });
     }
-    let results = await rank.rankResults(profile, sources);
-    if (checks) results = checks.applyChecks(results, { today });
-    return sendJson(res, 200, { searched_at: today, results: results.slice(0, 5) });
-  } catch (e) {
     console.error("[match]", e);
     return sendJson(res, 502, { error: "upstream_failed", detail: String(e.message || e) });
   }
