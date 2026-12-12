@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rankPrograms } from "./rank.js";
+import { rankResults } from "./rank.js";
 import { applyChecks } from "./checks.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +23,7 @@ const file = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "fixtures",
 const tavily = JSON.parse(await readFile(file, "utf8"));
 
 const started = Date.now();
-const ranked = await rankPrograms(tavily, BAKERY);
-const checked = applyChecks(ranked, { tavilyResults: tavily });
+const ranked = await rankResults(BAKERY, tavily);
+const checked = applyChecks(ranked.results); // same call pipeline.js makes
 console.error(`rank: ${ranked.results.length} cards -> checks: ${checked.results.length} cards in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 console.log(JSON.stringify(checked, null, 2));

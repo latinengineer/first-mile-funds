@@ -1,13 +1,16 @@
-// Claude ranking (Irene). One export: rankPrograms(tavilyResults, profile, options).
+// Claude ranking (Irene). One export: rankResults(profile, sources, options) — the interface
+// Eric's server/pipeline.js calls (implementation.md §9).
 // Calls the Claude Messages API over plain fetch (no SDK, so package.json keeps zero dependencies),
 // parses the JSON, checks every card has the fields in fixtures/sample-response.json,
 // and retries once when the reply is not valid JSON or is missing fields.
 //
-// Returns { searched_at, results } in the contract shape. Run checks.js on the result before
-// sending it to the browser: rank.js does not enforce dates, sources or ordering.
+// Returns { searched_at, results } in the contract shape. Before returning it runs checks.js with
+// the Tavily pages, so off-list URLs and dates the page doesn't mention are already removed even
+// though pipeline.js calls applyChecks without the pages. Running applyChecks again is harmless.
 //
 // Auth: ANTHROPIC_API_KEY (x-api-key) or ANTHROPIC_AUTH_TOKEN (Bearer), from .env.
 import { RANK_SYSTEM_PROMPT, buildRankUserPrompt } from "./prompts.js";
+import { applyChecks } from "./checks.js";
 
 const API_URL = "https://api.anthropic.com/v1/messages";
 const DEFAULT_MODEL = "claude-sonnet-5-5"; // PRD §9: latest Sonnet, for speed. ANTHROPIC_MODEL in .env overrides.
@@ -127,15 +130,15 @@ async function callClaude(fetchImpl, userText) {
 
 /**
  * Rank Tavily results for one business with Claude.
- * @param tavilyResults Tavily reply, array of results, or array of replies
  * @param profile { description, zip, business_age, revenue_band, use_of_funds }
+ * @param sources Tavily results [{url, title, content, ...}], a Tavily reply, or an array of replies
  * @param options { today?: "YYYY-MM-DD", fetch?: custom fetch for tests }
  * @returns {Promise<{searched_at: string, results: object[]}>}
  */
-export async function rankPrograms(tavilyResults, profile, options = {}) {
+export async function rankResults(profile, sources, options = {}) {
   const today = options.today || localToday();
   const fetchImpl = options.fetch || fetch;
-  const results = normalizeResults(tavilyResults);
+  const results = normalizeResults(sources);
   if (results.length === 0) return { searched_at: today, results: [] };
 
   const basePrompt = buildRankUserPrompt(profile, results, today);
@@ -159,7 +162,7 @@ export async function rankPrograms(tavilyResults, profile, options = {}) {
       lastProblem = problems.slice(0, 5).join("; ");
       continue;
     }
-    return {
+    const ranked = {
       searched_at: today,
       results: parsed.results.map((c) => ({
         program: c.program,
@@ -174,6 +177,7 @@ export async function rankPrograms(tavilyResults, profile, options = {}) {
         contact: c.contact,
       })),
     };
+    return applyChecks(ranked, { tavilyResults: sources, today });
   }
   throw new Error(`Claude returned unusable JSON twice: ${lastProblem}`);
 }

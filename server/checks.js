@@ -1,4 +1,5 @@
-// Source checks (Irene). One export: applyChecks(ranked, options).
+// Source checks (Irene). One export: applyChecks(ranked, options). `ranked` may be { searched_at, results }
+// or a plain array of cards (Eric's pipeline.js passes the array).
 // Runs after rank.js, before the reply goes to the browser (implementation.md §4, PRD §7):
 //   - drops any card with no source_url (and, when Tavily results are passed, any URL Tavily did not return)
 //   - nulls a deadline / next_round_opens that is not a real date or that the source page does not mention
@@ -61,14 +62,14 @@ const ROLLING_WORDS = /\b(rolling|ongoing|year[- ]round|on a continuous basis|fi
 const CLOSED_WORDS = /\b(closed|expired|ended|no longer accepting)\b/i;
 
 /**
- * @param ranked { searched_at, results } from rank.js
+ * @param ranked { searched_at, results } from rank.js, or a plain array of cards
  * @param options { tavilyResults?: Tavily output used for ranking, today?: "YYYY-MM-DD" }
  * @returns { searched_at, results } safe to send to the browser
  */
 export function applyChecks(ranked, options = {}) {
   const today = options.today || localToday();
   const pages = pagesByUrl(options.tavilyResults);
-  const cards = Array.isArray(ranked?.results) ? ranked.results : [];
+  const cards = Array.isArray(ranked) ? ranked : Array.isArray(ranked?.results) ? ranked.results : [];
 
   const kept = [];
   for (const c of cards) {
@@ -113,5 +114,5 @@ export function applyChecks(ranked, options = {}) {
   // Expired last; otherwise keep Claude's ranking order (Array.prototype.sort is stable).
   kept.sort((a, b) => (a.deadline_status === "expired") - (b.deadline_status === "expired"));
 
-  return { searched_at: ranked?.searched_at || today, results: kept.slice(0, MAX_RESULTS) };
+  return { searched_at: (!Array.isArray(ranked) && ranked?.searched_at) || today, results: kept.slice(0, MAX_RESULTS) };
 }
