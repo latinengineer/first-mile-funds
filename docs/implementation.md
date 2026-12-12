@@ -121,10 +121,10 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric: search + UI | Irene: ranking + trust |
 |---|---|
-| `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
-| `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
-| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`, and pass through `next_round_opens`. |
-| `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. |
+| ✅ `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
+| ✅ `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
+| ✅ `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`, and pass through `next_round_opens`. |
+| ✅ `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. |
 
 **Cross-check:**
 - **Irene checks Eric:** the Tavily queries and domain list find real programs for both personas; `index.js` passes results to `rank.js` in the agreed shape; the UI shows every contract field, including expired and null states.
@@ -240,3 +240,20 @@ For Irene: `rank.js`, `prompts.js` and `checks.js` go in `server/` as ES modules
 ✅ `.env` is git-ignored (`git check-ignore .env` matches `.gitignore`).
 
 ⬜ **Keys in `.env`** (Eric, on his laptop): `cp .env.example .env`, fill both keys, run `npm start`, open `http://localhost:3000/health` and confirm both show `true`.
+
+### Phase 1, Eric
+
+✅ **`server/tavily.js`**: `buildQueries(profile)` fills the two PRD §9 templates (use of funds and business age mapped to search words, current year). `searchPrograms(profile)` runs both queries in parallel against `https://api.tavily.com/search` with `search_depth: "advanced"`, `max_results: 5` and `include_domains` = all 19 domains from PRD §8 (`INCLUDE_DOMAINS`, exported so Irene can fix bad ones in Phase 3). Dedupes by URL (ignores `www.`, trailing slash, `#hash`), keeps the higher score, adds the `query` each result came from, sorts best score first. Tested against `fixtures/tavily-bakery-raw.json` with a stubbed fetch.
+
+✅ **`server/index.js` → `POST /match`**: validates the request (description required, 5-digit ZIP, dropdown values from §3, 10 KB body cap) and returns 400 with a plain reason. Calls `tavily → rank → checks` and returns `{searched_at, results}` (max 5). Errors from Tavily or Claude return 502 with the reason. Irene's modules load lazily so the server runs before they land; until `rank.js` exists, `/match` returns 503 `rank_not_ready` plus the raw Tavily sources.
+
+**Interface Eric's `index.js` expects from Irene (please confirm or tell Eric):**
+- `server/rank.js`: `export async function rankResults(profile, sources)` → array of result objects in the §3 shape. `sources` are Tavily results `{url, title, content, score, published_date?, query}`.
+- `server/checks.js`: `export function applyChecks(results, { today })` → filtered, sorted array. `today` is `YYYY-MM-DD`.
+
+✅ **`site/index.html` + `styles.css`**: mobile-first form (description, ZIP, business age, revenue band, use of funds), two persona buttons (Corktown bakery, Eastern Market food startup) that fill the form, disclaimer footer. 44px tap targets; two-column fields from 560px up. Checked at 390px phone width.
+
+✅ **`site/app.js`**: validates, shows the "Searching Detroit and Michigan programs…" spinner, renders up to 5 cards: fit badge, program, provider, 1–2 "why" lines, deadline (open date / rolling / unknown — check source / **Closed {date} — next round opens {date}** or "next round not announced"), contact or "see source page", source link with "found on {date}". Cards with no valid http(s) source are not shown. All text is HTML-escaped. **Mock mode is the default**: it renders `/fixtures/sample-response.json`, or three placeholder cards (open, expired with next round, unknown) until Irene's fixture is on `main`. Add `?mode=live` to the URL to call `/match` instead; Phase 2 flips the default.
+
+⬜ **Cross-check by Irene** on the Phase 1 PR.
+
