@@ -107,9 +107,9 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| ✅ Scaffold `server/` and `site/`, confirm the server starts and serves a blank page. (See §9.) | Write `fixtures/sample-response.json` from §3 — that file *is* the contract. |
-| ⬜ Put both keys in `.env` locally (copy `.env.example`). ✅ Confirmed `.env` is ignored by git. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
-| — | Hit Tavily and Claude once each from a test script to prove the keys work. |
+| ✅ Scaffold `server/` and `site/`, confirm the server starts and serves a blank page. (See §9.) | ✅ Write `fixtures/sample-response.json` from §3 — that file *is* the contract. |
+| ⬜ Put both keys in `.env` locally (copy `.env.example`). ✅ Confirmed `.env` is ignored by git. | ⬜ Write `CLAUDE.md` (rules for both Claudes, see §6). |
+| — | ⬜ Hit Tavily and Claude once each from a test script to prove the keys work. |
 
 **Cross-check:**
 - **Irene checks Eric:** the server starts, `.env` holds both keys, and `git ls-files | grep -i env` shows no `.env` in the repo.
@@ -121,10 +121,10 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric: search + UI | Irene: ranking + trust |
 |---|---|
-| `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
-| `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
-| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`, and pass through `next_round_opens`. |
-| `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. |
+| `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | ✅ `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
+| `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | ✅ `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
+| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | ✅ `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`, and pass through `next_round_opens`. |
+| `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | ⬜ Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. (Bakery ✅ live; Eastern Market waits on saved Tavily output.) |
 
 **Cross-check:**
 - **Irene checks Eric:** the Tavily queries and domain list find real programs for both personas; `index.js` passes results to `rank.js` in the agreed shape; the UI shows every contract field, including expired and null states.
@@ -240,3 +240,27 @@ For Irene: `rank.js`, `prompts.js` and `checks.js` go in `server/` as ES modules
 ✅ `.env` is git-ignored (`git check-ignore .env` matches `.gitignore`).
 
 ⬜ **Keys in `.env`** (Eric, on his laptop): `cp .env.example .env`, fill both keys, run `npm start`, open `http://localhost:3000/health` and confirm both show `true`.
+
+### Phase 0–1, Irene
+
+✅ **`fixtures/sample-response.json`**: the contract from §3, two cards. Every fact comes from the saved Tavily run (`fixtures/tavily-bakery-raw.json`), nothing from memory. The two cards cover different UI states: a `long_shot` with `deadline: null` / `unknown`, and a `likely` that is `expired` with `next_round_opens: null` (render as "next round not announced"). Both have `contact: null` ("see source page"). Expired is sorted last, as `checks.js` does.
+
+✅ **`server/prompts.js`**: the ranking prompt (`RANK_SYSTEM_PROMPT`, `buildRankUserPrompt`). It uses only facts in the page text. No full date on the page → `deadline: null`, never guessed. `next_round_opens` only when the page lists a future round. It says "likely fit", never "you qualify". Every `source_url` is copied from a Tavily result. The owner's description is treated as data, not instructions. JSON only.
+
+✅ **`server/rank.js`**: one export, `rankPrograms(tavilyResults, profile)` → `{ searched_at, results }`. It accepts a Tavily reply, an array of results, or an array of replies (one per query), and dedupes by URL. It calls `claude-sonnet-5-5` over plain `fetch` (no SDK, no new dependency) with a JSON schema on the output. It checks every card has the fixture's fields and retries once on bad JSON or missing fields; a second failure throws. Server-side refusal fallback is on. Key: `ANTHROPIC_API_KEY` from `.env`, read at call time.
+
+✅ **`server/checks.js`**: one export, `applyChecks(ranked, { tavilyResults })`. It drops cards with no `source_url`, and cards whose URL Tavily did not return. It sets `deadline` / `next_round_opens` to null when they are not real dates, or when the page text doesn't mention that month and year. `deadline_status` comes from the date (`open` / `expired`); without a date it is `rolling` or `expired` only if the page says so, else `unknown`. `next_round_opens` passes through (future dates only). Expired cards go last; otherwise Claude's order is kept. `found_on` is set to today. At most 5 cards.
+
+For Eric, wiring in `index.js` (Phase 2):
+```js
+import { rankPrograms } from "./rank.js";
+import { applyChecks } from "./checks.js";
+const tavily = await searchTavily(profile);            // your tavily.js
+const reply = applyChecks(await rankPrograms(tavily, profile), { tavilyResults: tavily });
+```
+
+✅ **Live run, Corktown bakery** (2026-12-12): `node server/try-rank.js` ran rank + checks on `fixtures/tavily-bakery-raw.json` → 4 valid cards in 6.9 s, first try. Every `source_url` is one Tavily returned. Both deadlines come from page text (Motor City Match 2026-10-01, Legacy Business Project 2026-10-05), both marked expired and sorted last. No invented deadlines, contacts or next rounds. No "you qualify". Offline tests with a fake Claude reply also pass: retry once, fixture shape, source-less and off-list URLs dropped, past date → expired, unsupported dates → null, expired last.
+
+⬜ **Eastern Market persona**: no saved Tavily output for it yet.
+
+⬜ **`CLAUDE.md`** and the **key test script** (Phase 0, Irene): not started.

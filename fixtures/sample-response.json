@@ -1,0 +1,34 @@
+{
+  "searched_at": "2026-12-12",
+  "results": [
+    {
+      "program": "Gratiot/7 Mile Façade Improvement Grants",
+      "provider": "City of Detroit",
+      "fit": "long_shot",
+      "why": [
+        "Façade improvement is what the grant pays for (up to $35,000)",
+        "Limited to the Gratiot/7 Mile microdistricts, not Corktown"
+      ],
+      "deadline": null,
+      "deadline_status": "unknown",
+      "next_round_opens": null,
+      "source_url": "https://detroitmi.gov/news/detroit-businesses-gratiot7-mile-strategic-neighborhood-fund-area-get-financial-boost-facade",
+      "found_on": "2026-12-12",
+      "contact": null
+    },
+    {
+      "program": "Motor City Match",
+      "provider": "Detroit Economic Growth Corporation (DEGC)",
+      "fit": "likely",
+      "why": [
+        "Has Design and Building tracks, which fit storefront work"
+      ],
+      "deadline": "2026-10-01",
+      "deadline_status": "expired",
+      "next_round_opens": null,
+      "source_url": "https://www.motorcitymatch.com",
+      "found_on": "2026-12-12",
+      "contact": null
+    }
+  ]
+}
