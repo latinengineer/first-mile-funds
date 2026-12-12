@@ -50,9 +50,10 @@ function pageMentionsDate(text, iso) {
   if (!t.includes(y)) return false;
   const month = MONTHS[Number(m) - 1];
   const n = String(Number(m));
+  const abbr = month === "september" ? "sept?" : month.slice(0, 3); // "Sep. 1" or "Sept. 1"
   return (
     t.includes(month) ||
-    new RegExp(`\\b${month.slice(0, 3)}\\.?\\b`).test(t) ||
+    new RegExp(`\\b${abbr}\\.?\\s*\\d`).test(t) || // abbreviation followed by a day, e.g. "Oct. 1"
     t.includes(`${y}-${m}`) ||
     new RegExp(`(^|[^\\d])0?${n}/\\d{1,2}/${y}`).test(t)
   );

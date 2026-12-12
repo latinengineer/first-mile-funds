@@ -124,7 +124,7 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 | ✅ `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | ✅ `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
 | ✅ `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | ✅ `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
 | ✅ `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | ✅ `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`, and pass through `next_round_opens`. |
-| ✅ `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | ⬜ Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. (Bakery ✅ live; Eastern Market waits on saved Tavily output.) |
+| ✅ `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | ✅ Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. (`fixtures/tavily-bakery-raw.json`, `fixtures/tavily-hotsauce-raw.json`) |
 
 **Cross-check:**
 - **Irene checks Eric:** the Tavily queries and domain list find real programs for both personas; `index.js` passes results to `rank.js` in the agreed shape; the UI shows every contract field, including expired and null states.
@@ -299,13 +299,13 @@ Tested with Tavily stubbed from `fixtures/tavily-bakery-raw.json` and a throwawa
 
 ✅ **Live run, Corktown bakery** (2026-12-12): `node server/try-rank.js` ran rank + checks (first version, before the rename to `rankResults`) on `fixtures/tavily-bakery-raw.json` → 4 valid cards in 6.9 s, first try. Every `source_url` is one Tavily returned. Both deadlines come from page text (Motor City Match 2026-10-01, Legacy Business Project 2026-10-05), both marked expired and sorted last. No invented deadlines, contacts or next rounds. No "you qualify". Offline tests with a fake Claude reply also pass: retry once, fixture shape, source-less and off-list URLs dropped, past date → expired, unsupported dates → null, expired last.
 
-⬜ **Eastern Market persona**: no saved Tavily output for it yet.
+✅ **Eastern Market persona**: live Tavily output saved as `fixtures/tavily-hotsauce-raw.json` (2026-12-12, via `searchPrograms`). Run offline with `node server/try-rank.js fixtures/tavily-hotsauce-raw.json` (that script's profile is the bakery, so use `npm run smoke` for the real hot-sauce profile).
 
 ✅ **`CLAUDE.md`** (written by Eric's Claude at Eric's request, for Irene's Phase 0): the §6 rules plus file ownership by name, "never say you qualify", the fixture as the contract, and the ✅ update rule for this file.
 
-✅ **`server/check-keys.js`** (`npm run check-keys`, written by Eric's Claude at Eric's request): one tiny Tavily search and one tiny Claude message, using the same endpoint, headers and model as `tavily.js` and `rank.js`. Prints ✅/❌ per service, never the keys, exits 1 if either fails. Tested without keys: both report "not set in .env". ⬜ Live run on a laptop with both keys.
+✅ **`server/check-keys.js`** (`npm run check-keys`, written by Eric's Claude at Eric's request): one tiny Tavily search and one tiny Claude message, using the same endpoint, headers and model as `tavily.js` and `rank.js`. Prints ✅/❌ per service, never the keys, exits 1 if either fails. Tested without keys: both report "not set in .env". ✅ Live run on Irene's laptop (2026-12-12): Tavily ✅, Claude `claude-sonnet-5-5` ✅.
 
-⬜ **Cross-check by Eric (Phase 0):** fixture has every field a card needs ✅ (all §3 fields, facts match the saved Tavily run). CLAUDE.md rules clear: Irene to read and confirm.
+⬜ **Cross-check by Eric (Phase 0):** fixture has every field a card needs ✅ (all §3 fields, facts match the saved Tavily run). CLAUDE.md rules clear: ✅ Irene confirmed (2026-12-12).
 
 ### Tavily tuning, Eric (after reviewing the Tavily hackathon starter)
 
@@ -314,3 +314,16 @@ Tested with Tavily stubbed from `fixtures/tavily-bakery-raw.json` and a throwawa
 ✅ **Partial results survive.** The two queries now run with `Promise.allSettled`: if one fails, the search keeps the other's results and logs a warning; it only fails when both do. Tested with a stubbed fetch.
 
 Not adopted: `time_range` (program pages are often months old, so it would hide real programs) and the Tavily SDK (direct REST calls need no dependency).
+
+### Phase 2, Irene
+
+✅ **Both personas end to end** (`npm run smoke`, live Tavily + Claude, 2026-12-12): bakery 4 cards, hot sauce 3 cards, 0 without a source, about 5–9 s each. Every date and reason checked against its source page.
+
+✅ **Prompt fixes from that run** (`server/prompts.js`, `server/checks.js`):
+- Deadlines that were on the page came back "unknown". Example: the DEGC round-up lists "Motor City Match: Sept. 1 to Oct. 1" under "between July and October 2026". The prompt now accepts the year when the page states it for that round or schedule (same list, heading, or the announcing article's dateline). It still never takes the year from today's date and never estimates.
+- One card per program, even when several pages mention it. Claude picks one source per program: the official program page or guidelines if present, otherwise the page with the most about it, especially its dates. All facts on the card come from that page. This stops a card citing a news article while its deadline sits in another result, which `checks.js` would blank.
+- `checks.js` now recognizes abbreviated months followed by a day ("Sept. 1", "Oct. 5") when it confirms a date is on the page. Before, "Sept." failed and a correct date would have been blanked.
+- Result: Motor City Match (2026-10-01), Detroit Startup Fund Round 3 (2026-10-05) and Legacy Business Project Round 4 (2026-10-05) now show real closing dates, marked expired.
+
+⬜ **Note for Eric (search side):** both personas now return only long shots, most of them expired. The ranking matches the pages; the pages are the problem. Live searches return mostly degc.org and detroitmi.gov news posts: no motorcitymatch.com page, nothing from easternmarket.org, techtown or kitchen incubators for the hot-sauce persona. Irene's Phase 3 domain check (PRD §8) is next and will send `tavily.js` fixes as a note.
+
