@@ -10,6 +10,7 @@ import { runMatch, RankNotReady } from "./pipeline.js";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = join(ROOT, "site");
 const FIXTURES = join(ROOT, "fixtures");
+const ASSETS = join(ROOT, "assets");
 const PORT = Number(process.env.PORT) || 3000;
 
 try { process.loadEnvFile(join(ROOT, ".env")); } catch { /* no .env yet: /health will say so */ }
@@ -103,6 +104,7 @@ const server = http.createServer(async (req, res) => {
     return handleMatch(req, res);
   }
 
+  if (pathname.startsWith("/assets/")) return serveFile(res, ASSETS, pathname.slice("/assets/".length));
   if (pathname.startsWith("/fixtures/")) return serveFile(res, FIXTURES, pathname.slice("/fixtures/".length));
   return serveFile(res, SITE, pathname === "/" ? "index.html" : pathname.slice(1));
 });

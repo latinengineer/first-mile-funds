@@ -105,7 +105,16 @@ class RankNotReady extends Error {
 }
 
 async function getLive(profile) {
-  const res = await fetch("/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60_000); // never spin forever
+  let res;
+  try {
+    res = await fetch("/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile), signal: ctrl.signal });
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? "the search took too long" : "couldn't reach the server");
+  } finally {
+    clearTimeout(timer);
+  }
   const data = await res.json().catch(() => ({}));
   if (res.status === 503 && data.error === "rank_not_ready") throw new RankNotReady(data);
   if (!res.ok) throw new Error(data.detail || `Search failed (${res.status})`);
@@ -147,7 +156,8 @@ form.addEventListener("submit", async (e) => {
   const btn = form.querySelector("button[type=submit]");
   btn.disabled = true;
   resultsEl.innerHTML = "";
-  statusEl.innerHTML = `<p class="spinner">Searching Detroit and Michigan programs…</p>`;
+  statusEl.innerHTML = `<p class="spinner"><span>Searching Detroit and Michigan programs…<small>This usually takes 10–30 seconds.</small></span></p>`;
+  statusEl.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const { data, note } = MOCK_MODE ? await getMock() : await getLive(profile);
     render(data, note);
