@@ -156,7 +156,7 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| Record a backup screen capture of both personas. | Own the pitch: tagline, problem, live demo script (PRD §12, 2 minutes). |
+| Record a backup screen capture of both personas. | ✅ Own the pitch: tagline, problem, live demo script (PRD §12, 2 minutes). ([docs/pitch.md](pitch.md)) |
 
 **Cross-check:**
 - **Irene checks Eric:** watch the backup recording; it shows both personas and a deadline flag.
@@ -363,4 +363,13 @@ Suggested additions (each verified live, each returned relevant pages from Tavil
 **Effect, same day, same queries:** with the corrected list, the hot-sauce persona went from 3 long shots (all expired) to 5 cards, including ProsperUs Detroit Lending (possible) and NextUP313 (possible). The bakery card for Motor City Match now cites motorcitymatch.com instead of a DEGC news round-up. The bakery still gets only 3 cards, all grants; its facade-focused query doesn't reach the lenders. A third query aimed at loans/microloans may help (Eric's call).
 
 ⬜ **Eric to apply the domain changes** in `tavily.js` (and PRD §8 if he wants them recorded there). Irene has not edited either file.
+
+### Phase 4, Irene
+
+✅ **Pitch and demo script: [docs/pitch.md](pitch.md).** Tagline, one-line problem and answer, and a timed script in the PRD §12 beats: tagline, problem, Maria (Corktown bakery), Andre (Eastern Market), close. About 254 spoken words ≈ 1:42 of speech; with taps and the second search's wait, about 1:51, under the 2-minute video cap.
+- Cards vary between live runs, so the script points at things every run shows (fit badge, "why" line, a "Closed {date}" deadline, an "Unknown — check source" deadline, source link with "found on"), and gives three possible Andre cards to choose from.
+- Every number and rule in the narration is on a page the app cites; the sources are listed at the end of `pitch.md`.
+- Includes a before-you-record checklist and the on-stage fallback: `/?mode=mock` shows the fixture cards under a "Demo mode" banner. Checked in the browser: it shows both deadline states the script points at.
+
+⬜ **Cross-check by Eric:** a timed run-through of the pitch with the live site (fits in 3 minutes for the live pitch; 2 minutes for the video).
 
