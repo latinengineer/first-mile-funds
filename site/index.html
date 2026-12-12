@@ -7,14 +7,71 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
+  <header class="hero">
     <h1>First Mile Funds</h1>
-    <p>Woodward paved the first mile. Your block is next.</p>
+    <p class="tagline">Woodward paved the first mile. Your block is next.</p>
+    <p class="sub">Find Detroit, Michigan and SBA funding programs that fit your business, with a source for every one.</p>
   </header>
-  <main id="app">
-    <!-- Phase 1 (Eric): form, persona buttons, results cards, disclaimer. -->
-    <p>Coming soon.</p>
+
+  <main>
+    <form id="match-form" novalidate>
+      <div class="personas" role="group" aria-label="Try an example">
+        <span>Try an example:</span>
+        <button type="button" data-persona="bakery">Corktown bakery</button>
+        <button type="button" data-persona="hotsauce">Eastern Market food startup</button>
+      </div>
+
+      <label for="description">Tell us about your business in a sentence or two</label>
+      <textarea id="description" name="description" rows="3" maxlength="1000" required
+        placeholder="Family bakery in Corktown, open 2 years, want to fix up the storefront."></textarea>
+
+      <div class="grid">
+        <div>
+          <label for="zip">ZIP code</label>
+          <input id="zip" name="zip" inputmode="numeric" pattern="\d{5}" maxlength="5" required placeholder="48216">
+        </div>
+        <div>
+          <label for="business_age">Business age</label>
+          <select id="business_age" name="business_age" required>
+            <option value="idea">Just an idea</option>
+            <option value="<1">Less than 1 year</option>
+            <option value="1-3" selected>1–3 years</option>
+            <option value="3+">3+ years</option>
+          </select>
+        </div>
+        <div>
+          <label for="revenue_band">Yearly revenue</label>
+          <select id="revenue_band" name="revenue_band" required>
+            <option value="pre-revenue">Pre-revenue</option>
+            <option value="<100k">Under $100K</option>
+            <option value="100k-500k" selected>$100K–$500K</option>
+            <option value="500k+">$500K+</option>
+          </select>
+        </div>
+        <div>
+          <label for="use_of_funds">What the money is for</label>
+          <select id="use_of_funds" name="use_of_funds" required>
+            <option value="build-out">Build-out</option>
+            <option value="equipment">Equipment</option>
+            <option value="facade" selected>Façade</option>
+            <option value="working-capital">Working capital</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Find my funds</button>
+    </form>
+
+    <section id="status" aria-live="polite"></section>
+    <section id="results" aria-live="polite"></section>
   </main>
+
+  <footer class="disclaimer">
+    <p><strong>Not legal or financial advice.</strong> Results show programs you may be a likely fit for, not a guarantee of eligibility or award. Always check the source page and contact the program before applying. Nothing you enter is stored.</p>
+  </footer>
+
   <script src="app.js"></script>
 </body>
 </html>
