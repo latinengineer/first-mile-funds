@@ -145,8 +145,8 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| ✅ Shrink the browser to phone width: layout, spinner, error message if the API fails. | Click every source link for both personas. Confirm no invented deadlines or programs. |
-| ✅ Add the hero image and tagline to the page header. | Verify the domain list in PRD §8 and fix bad domains in a note to Eric (or a small PR on `tavily.js` after asking). |
+| ✅ Shrink the browser to phone width: layout, spinner, error message if the API fails. | ✅ Click every source link for both personas. Confirm no invented deadlines or programs. (14 cards, see §9 Phase 3, Irene) |
+| ✅ Add the hero image and tagline to the page header. | ✅ Verify the domain list in PRD §8 and fix bad domains in a note to Eric (or a small PR on `tavily.js` after asking). (Note below in §9: 5 bad domains, 3 fixes, 3 additions) |
 
 **Cross-check:**
 - **Irene checks Eric:** try the page on her own phone and report anything hard to read or tap.
@@ -326,4 +326,41 @@ Not adopted: `time_range` (program pages are often months old, so it would hide 
 - Result: Motor City Match (2026-10-01), Detroit Startup Fund Round 3 (2026-10-05) and Legacy Business Project Round 4 (2026-10-05) now show real closing dates, marked expired.
 
 ⬜ **Note for Eric (search side):** both personas now return only long shots, most of them expired. The ranking matches the pages; the pages are the problem. Live searches return mostly degc.org and detroitmi.gov news posts: no motorcitymatch.com page, nothing from easternmarket.org, techtown or kitchen incubators for the hot-sauce persona. Irene's Phase 3 domain check (PRD §8) is next and will send `tavily.js` fixes as a note.
+
+### Phase 3, Irene
+
+✅ **Every source link, both personas** (2026-12-12). I ran `runMatch` for both personas twice: once with the domain list now in `tavily.js`, once with the corrected list below (swapped in memory only; `tavily.js` untouched). That gave 14 cards. For each card I fetched the live source page:
+- 14/14 links load (HTTP 200).
+- 14/14 name the program on the page.
+- 9/9 deadlines appear on the live page with the same month and day (Motor City Match Oct. 1; Startup Fund Round 3 and Legacy Round 4 Oct. 5; NextUP313 Sept. 30).
+- No invented programs, deadlines, contacts or next rounds.
+
+Two cautious misses (null where a date exists; not invented):
+- DEGC "Round 4 of the Detroit Legacy Business Project" post: the live page says "Applications close Oct. 5", but that line wasn't in the text Tavily returned, so Claude correctly left it null.
+- G7 Façade grants: the page is from December 2023 and says "The deadline to apply is December 31". The card shows "unknown — check source" rather than expired. Possible later fix: treat pages over a year old with no current round as expired. Not done.
+
+✅ **Domain list check, note for Eric** (`server/tavily.js` → `INCLUDE_DOMAINS`, PRD §8). Each domain was fetched, and one Tavily search was run per domain ("Detroit small business grant or loan program apply") to see what it actually returns.
+
+| Domain now in `tavily.js` | Finding | Suggested change |
+|---|---|---|
+| `detroitstartupfund.com` | Doesn't exist (no DNS). The program lives on detroitmi.gov ("gov/startup") and degc.org. | **Remove** |
+| `techtownwayne.org`, `techtown-detroit.org` | Neither exists (no DNS). | **Replace with `techtowndetroit.org`** (TechTown Detroit; returns Tech Programs, Retail Boot Camp) |
+| `prosperus.org` | Expired Squarespace site, not ProsperUs. | **Replace with `prosperusdetroit.org`** (ProsperUs Detroit, CDFI; returns its Funding page) |
+| `invest-detroit.com` | Domain for sale. | **Replace with `investdetroit.com`** (Invest Detroit; returns its Small Business page) |
+| `accessbusinesscapital.org` | Doesn't exist (no DNS). The `.com` is an empty page with nothing tying it to Detroit. | **Remove** |
+| `motorcitymatch.com` | Live (bare `https://` times out, `www.` works; Tavily indexes it fine). | Keep |
+| `downtowndetroit.org` | Live (blocks plain fetches with a bot check; Tavily returns its pages). | Keep |
+| `degc.org`, `detroitmi.gov`, `sba.gov`, `buildinstitute.org`, `easternmarket.org`, `detroitmeansbusiness.org`, `neweconomyinitiative.org` | Live, right organization, return relevant pages. | Keep |
+| `michiganbusiness.org`, `michigan.gov` | Live, but this search returned mostly COVID-era and old press pages. | Keep (statewide programs), watch for noise |
+| `kresge.org`, `knightfoundation.org` | Live, but they fund organizations, not individual businesses; results were foundation reports. | Consider removing |
+
+Suggested additions (each verified live, each returned relevant pages from Tavily):
+- `detroitdevelopmentfund.com`: Detroit Development Fund, small business loans and micro-loans.
+- `miwf.org`: Michigan Women Forward, small business loans.
+- `foodlabdetroit.com`: FoodLab Detroit, food-business support (for the hot-sauce persona).
+- Tried and not suggested: `detroitkitchenconnect.com` (Tavily returned nothing), `dedc.online` (no site).
+
+**Effect, same day, same queries:** with the corrected list, the hot-sauce persona went from 3 long shots (all expired) to 5 cards, including ProsperUs Detroit Lending (possible) and NextUP313 (possible). The bakery card for Motor City Match now cites motorcitymatch.com instead of a DEGC news round-up. The bakery still gets only 3 cards, all grants; its facade-focused query doesn't reach the lenders. A third query aimed at loans/microloans may help (Eric's call).
+
+⬜ **Eric to apply the domain changes** in `tavily.js` (and PRD §8 if he wants them recorded there). Irene has not edited either file.
 
