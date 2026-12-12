@@ -136,8 +136,8 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| ✅ Wire `index.js` to call `tavily → rank → checks`; switch the front end off mock mode. (See §9.) | Drop `rank.js`, `prompts.js` and `checks.js` into `server/` (Eric's `index.js` imports them). |
-| ⬜ Cross-check: run Irene's checks against a live Tavily reply and confirm no card lacks a source. Ready: `npm run smoke` does this once `checks.js` lands. | Run both personas end to end and fix prompt problems. |
+| ✅ Wire `index.js` to call `tavily → rank → checks`; switch the front end off mock mode. (See §9.) | ✅ Drop `rank.js`, `prompts.js` and `checks.js` into `server/` (Eric's `index.js` imports them). |
+| ⬜ Cross-check: run Irene's checks against a live Tavily reply and confirm no card lacks a source. Ready: `npm run smoke` does this once `checks.js` lands. | ✅ Run both personas end to end and fix prompt problems. (See §9 Phase 2, Irene.) |
 
 **Exit:** localhost returns real, ranked results for both personas.
 
