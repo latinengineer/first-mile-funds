@@ -6,18 +6,15 @@ Items marked **[ASSUMPTION]** need a quick yes/no from the team before Phase 0 e
 
 ---
 
-## 1. Architecture
+## 1. Architecture — local only
 
-GitHub Pages serves only static files, so it can't hold API keys. We split the app in two:
+**Nothing in the submission requires a deployed site.** The form asks for a public repo, a video of 2 minutes or less, and a short write-up. So we do not host anything today.
 
 ```
- Browser (phone or laptop)
+ Browser on one laptop (localhost)
    │
    ▼
- GitHub Pages  ── static site: index.html, app.js, styles.css
-   │  fetch POST /match
-   ▼
- Cloudflare Worker  ── holds ANTHROPIC_API_KEY + TAVILY_API_KEY as secrets
+ One small local server  ── reads ANTHROPIC_API_KEY + TAVILY_API_KEY from .env
    ├─▶ Tavily Search (2 queries, include_domains)
    ├─▶ Claude (rank + explain → strict JSON)
    └─▶ source checks (freshness, deadlines, no-source-no-card)
@@ -25,15 +22,11 @@ GitHub Pages serves only static files, so it can't hold API keys. We split the a
  JSON → rendered as result cards
 ```
 
-| Piece | Where it runs | Why |
-|---|---|---|
-| Front end | **GitHub Pages**, deployed from `main` by a GitHub Action | Free, public URL, deploys when we merge |
-| API | **Cloudflare Worker** (free tier) [ASSUMPTION] | Keeps keys secret, quick to deploy with `wrangler`, no server to manage. Vercel or Netlify Functions also work if the team prefers. |
-| Secrets | `wrangler secret put` (Worker) and GitHub Actions secrets | Keys never go in the repo or the browser |
+Plain HTML/JS front end served by the same process. No build step, no framework.
 
-Public URL: `https://latinengineer.github.io/first-mile-funds/` (after Pages is turned on).
+**Cut from this build, and why:** GitHub Pages, Cloudflare Workers, `wrangler`, GitHub Actions and CORS between two origins. That is three deployment systems set up from scratch inside an hour, and CORS debugging is the classic way to lose the afternoon. Hosting is the first thing to add after today.
 
-**Fallback:** if the Worker isn't ready, the front end runs in **mock mode** from `fixtures/sample-response.json`, so the UI can be built and demoed with no backend.
+**Fallback:** if the APIs misbehave, the front end renders `fixtures/sample-response.json` so the UI still demos.
 
 ## 2. Repo layout and file ownership
 
@@ -42,29 +35,22 @@ Each file has one owner, so the two Claudes rarely edit the same file. That keep
 ```
 first-mile-funds/
 ├── README.md                     shared (edit lightly)
-├── CLAUDE.md                     shared: rules both Claudes follow (Phase 0, together)
+├── CLAUDE.md                     shared: rules both Claudes follow
 ├── docs/                         shared
 │   ├── PRD.md
 │   └── implementation.md
-├── contract/
-│   └── match.schema.json         shared: the API contract (Phase 0, together, then frozen)
 ├── fixtures/
-│   ├── sample-request.json       Irene
-│   └── sample-response.json      Irene
-├── site/                         Eric — the GitHub Pages front end
+│   └── sample-response.json      Irene — shape of the API reply, and the demo fallback
+├── site/                         Eric — the front end
 │   ├── index.html
 │   ├── app.js
-│   ├── styles.css
-│   └── config.js                 API URL + mock-mode switch
-├── worker/                       the Cloudflare Worker
-│   ├── wrangler.toml             Eric
-│   ├── src/index.js              Eric — routing, CORS, glue
-│   ├── src/tavily.js             Eric — search queries + domain list
-│   ├── src/rank.js               Irene — Claude call + JSON parsing
-│   ├── src/prompts.js            Irene — ranking (and later drafting) prompts
-│   └── src/checks.js             Irene — freshness, deadlines, no-source rule
-└── .github/workflows/
-    └── pages.yml                 Eric — deploys site/ to GitHub Pages
+│   └── styles.css
+└── server/
+    ├── index.js                  Eric — local server, routing, serves site/
+    ├── tavily.js                 Eric — search queries + domain list
+    ├── rank.js                   Irene — Claude call + JSON parsing
+    ├── prompts.js                Irene — ranking prompt
+    └── checks.js                 Irene — freshness, deadlines, no-source rule
 ```
 
 This follows the split already in the README: Irene owns ranking logic, prompts, source checks and the pitch. Eric owns the Tavily calls and the one-page UI, plus hosting.
@@ -119,49 +105,45 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| ⬜ Turn on GitHub Pages (Settings → Pages → Source: GitHub Actions). Manual: the workflow is ready, Pages still needs switching on. | Write `contract/match.schema.json` and `fixtures/sample-response.json` from §3. |
-| ⬜ Create a Cloudflare account/Worker, `wrangler login`, and add both API keys as secrets. Manual: `wrangler.toml` and a stub Worker are ready to deploy. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
-| ✅ Make the empty folders `site/`, `worker/` and `.github/workflows/`. (Done in PR #6, see §9.) | Get Tavily and Anthropic keys working from a local test script. |
+| ✅ Scaffold `server/` and `site/`, confirm the server starts and serves a blank page. (See §9.) | Write `fixtures/sample-response.json` from §3 — that file *is* the contract. |
+| ⬜ Put both keys in `.env` locally (copy `.env.example`). ✅ Confirmed `.env` is ignored by git. | Write `CLAUDE.md` (rules for both Claudes, see §6). |
+| — | Hit Tavily and Claude once each from a test script to prove the keys work. |
 
 **Cross-check:**
-- **Irene checks Eric:** Pages is on, the Worker exists, `wrangler secret list` shows both keys, and no key is in the repo.
-- **Eric checks Irene:** the schema matches what the UI needs to render (every field on a card), the fixture is valid against the schema, and CLAUDE.md rules are clear.
+- **Irene checks Eric:** the server starts, `.env` holds both keys, and `git ls-files | grep -i env` shows no `.env` in the repo.
+- **Eric checks Irene:** the fixture has every field a card needs to render, and the CLAUDE.md rules are clear.
 
-**Exit:** contract, fixtures and CLAUDE.md merged to `main`. Both people pull.
+**Exit:** `fixtures/sample-response.json` and `CLAUDE.md` on `main`. Both people pull. No JSON Schema file — the fixture is the contract.
 
 ### Phase 1: Build each half alone (minutes 10–35)
 
 | Eric: search + UI | Irene: ranking + trust |
 |---|---|
-| `worker/src/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | `worker/src/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
-| `worker/src/index.js`: `POST /match`, CORS for the Pages origin, call `tavily → rank → checks`, return JSON. | `worker/src/rank.js`: call Claude with the Tavily results, parse and validate JSON against the schema, retry once on bad JSON. |
-| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `worker/src/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`. |
+| `server/tavily.js`: 2 template queries, `include_domains` list from PRD §8, `search_depth: "advanced"`, `max_results: 5`, dedupe URLs. | `server/prompts.js`: ranking prompt. Use only facts in the page text, return null when unsure, never say "you qualify", output JSON only. |
+| `server/index.js`: serve `site/`, handle `POST /match`, call `tavily → rank → checks`, return JSON. Same origin, so no CORS. | `server/rank.js`: call Claude with the Tavily results, parse the JSON and check it has the fixture's fields, retry once on bad JSON. |
+| `site/index.html` + `styles.css`: mobile-first form (description, ZIP, 3 dropdowns), two persona buttons, disclaimer. | `server/checks.js`: drop cards with no source, mark expired deadlines, sort expired last, set `found_on`. |
 | `site/app.js`: submit, show a spinner, render cards from the **fixture** (mock mode). | Test `rank.js` + `checks.js` locally on saved Tavily output for both personas. |
 
 **Cross-check:**
 - **Irene checks Eric:** the Tavily queries and domain list find real programs for both personas; `index.js` passes results to `rank.js` in the agreed shape; the UI shows every contract field, including expired and null states.
-- **Eric checks Irene:** the prompt forbids invented facts and "you qualify"; `rank.js` output passes the schema for both personas; `checks.js` really drops source-less cards and labels expired deadlines.
+- **Eric checks Irene:** the prompt forbids invented facts and "you qualify"; `rank.js` output matches the fixture's shape for both personas; `checks.js` really drops source-less cards and labels expired deadlines.
 
-**Exit:** UI renders fixture cards on GitHub Pages; ranking returns valid JSON locally.
+**Exit:** UI renders fixture cards on localhost; ranking returns valid JSON locally.
 
-### Phase 2: Connect and deploy (minutes 35–45)
+### Phase 2: Connect (minutes 35–45)
 
 | Eric | Irene |
 |---|---|
-| `wrangler deploy` the Worker; put the Worker URL in `site/config.js`; switch off mock mode. | Merge `rank.js`, `prompts.js` and `checks.js` into `worker/` (Eric's `index.js` already imports them). |
-| `.github/workflows/pages.yml` deploys `site/` on every push to `main`. | Run both personas against the live Worker and fix any prompt problems. |
+| Wire `index.js` to call `tavily → rank → checks`; switch the front end off mock mode. | Drop `rank.js`, `prompts.js` and `checks.js` into `server/` (Eric's `index.js` imports them). |
+| Cross-check: run Irene's checks against a live Tavily reply and confirm no card lacks a source. | Run both personas end to end and fix prompt problems. |
 
-**Cross-check:**
-- **Irene checks Eric:** open the public URL on her own computer, run a persona, confirm CORS works and mock mode is off.
-- **Eric checks Irene:** run both personas through the live API and confirm the ranking changes sensibly between the bakery and the food startup.
-
-**Exit:** the public Pages URL returns real, ranked results.
+**Exit:** localhost returns real, ranked results for both personas.
 
 ### Phase 3: Verify and polish (minutes 45–55)
 
 | Eric | Irene |
 |---|---|
-| Test on a phone: layout, spinner, error message if the API fails. | Click every source link for both personas. Confirm no invented deadlines or programs. |
+| Shrink the browser to phone width: layout, spinner, error message if the API fails. | Click every source link for both personas. Confirm no invented deadlines or programs. |
 | Add the hero image and tagline to the page header. | Verify the domain list in PRD §8 and fix bad domains in a note to Eric (or a small PR on `tavily.js` after asking). |
 
 **Cross-check:**
@@ -172,7 +154,7 @@ Times assume the 60-minute build from the PRD. The **Eric** and **Irene** column
 
 | Eric | Irene |
 |---|---|
-| Record a backup screen capture of both personas. | Own the pitch: tagline, Woodward 1909 story, problem, live demo script (PRD §12). |
+| Record a backup screen capture of both personas. | Own the pitch: tagline, problem, live demo script (PRD §12, 2 minutes). |
 
 **Cross-check:**
 - **Irene checks Eric:** watch the backup recording; it shows both personas and a deadline flag.
@@ -186,7 +168,7 @@ Split so each person still owns their own files:
 |---|---|
 | S5 QR code on the page and a printable flyer. | S1 "Help me start this application": a `POST /draft` route, prompt in `prompts.js`. |
 | S4 Neighborhood boost: ZIP → neighborhood added to queries in `tavily.js`. | S2 Spanish/Arabic toggle: translate fields in `rank.js`. |
-| UI for the draft and language toggle in `site/`. | S3 Optional ownership question in the prompt and contract (update the schema together). |
+| UI for the draft and language toggle in `site/`. | S3 Optional ownership question in the prompt and the fixture (agree the new field together). |
 
 Same rule for stretch work: Irene reviews Eric's stretch PRs, and Eric reviews Irene's.
 
@@ -203,29 +185,27 @@ Same rule for stretch work: Irene reviews Eric's stretch PRs, and Eric reviews I
 
 ## 6. Working in parallel with two Claudes
 
-**Branches.** Each person works on their own branch and opens a pull request into `main`:
-- Eric: `eric/<topic>` (e.g. `eric/ui`, `eric/tavily`)
-- Irene: `irene/<topic>` (e.g. `irene/rank`, `irene/checks`)
+Two people, under an hour: **both push straight to `main`.** Branches, pull requests and squash-merges are overhead with no payoff at this length. The file ownership in §2 is what keeps you out of each other's way.
 
 **Rules for both Claudes (put these in `CLAUDE.md`):**
-1. Only edit files you own (§2). For a change to someone else's file, open an issue or ask in chat first.
-2. Never change `contract/match.schema.json` alone. Both people agree first.
-3. Pull `main` before starting each phase: `git pull origin main`.
-4. Small PRs, merged often (at least once per phase). Squash-merge.
-5. **Cross-review:** Eric's PRs are reviewed by Irene; Irene's PRs are reviewed by Eric. Request the other person as reviewer on every PR. Don't merge your own PR until they approve, unless they're unreachable and the phase is ending (then say so in the PR).
-6. Never commit `.env` or keys. `.env` is already in `.gitignore`.
-7. Every program shown must cite a URL Tavily returned. No programs from memory.
+1. Only edit files you own (§2). To change someone else's file, say so in chat first.
+2. `git pull origin main` before you push. Always.
+3. Push small and often — at least once per phase.
+4. Never commit `.env` or keys. `.env` is already in `.gitignore`.
+5. Every program shown must cite a URL Tavily returned. No programs from memory.
 
-**Sync points.** A quick check-in at the end of each phase: swap reviews, then what merged, what's blocked, and whether the contract still holds.
+**If a push is rejected:** pull, fix the conflict, push again. Never force-push.
 
-**If a merge conflict happens:** the person whose PR is second pulls `main`, fixes the conflict on their branch, and pushes again. Never force-push to `main`.
+**Sync points.** A spoken check-in at the end of each phase: what landed, what is blocked.
+
+Use a pull request only for a change to the plan itself that the other person should approve before it lands.
 
 ## 7. Checklist before the demo
 
 - [ ] Public URL loads on a phone.
 - [ ] Both personas return 3 or more real programs with working source links.
 - [ ] No invented deadlines; expired ones are labeled.
-- [ ] Every card has "found on" and a contact or "see source page".
+- [ ] Every card has "found on" and a working source link.
 - [ ] Disclaimer visible.
 - [ ] No keys in the repo (`git ls-files | grep -i env` shows no `.env` file).
 - [ ] Backup recording saved.
@@ -233,39 +213,28 @@ Same rule for stretch work: Irene reviews Eric's stretch PRs, and Eric reviews I
 
 ## 8. Open questions
 
-1. Cloudflare Workers, or does the team prefer Vercel/Netlify for the API? [ASSUMPTION: Cloudflare]
-2. Which Cloudflare (or Vercel) account holds the keys, and who pays if usage spikes? (Free tiers should cover a demo.)
-3. Plain HTML/JS for the front end (assumed here, fastest), or a framework one of you knows better?
+1. Plain HTML/JS and a small Node server (assumed here, fastest), or something one of you knows better?
+2. Who screen-records the demo, and on whose laptop does the final run happen?
 
 ## 9. Implementation status
 
 Legend: ✅ done · ⬜ not done yet. Updated as each step lands.
 
-### Phase 0, Eric (PR #6)
+### Phase 0, Eric
 
-✅ **Folders and stubs** created, Eric-owned files only:
+✅ **Scaffold `server/` and `site/`**, server starts and serves a page (tested on localhost: `/`, `/styles.css`, `/health`, `/fixtures/...` return 200; path traversal returns 404).
 
 | File | What it does now |
 |---|---|
-| `site/index.html` | Placeholder page with title and tagline; loads `config.js` and `app.js`. Form and cards come in Phase 1. |
+| `package.json` | `"type": "module"` so all `server/*.js` files use `import`/`export`; `npm start` runs the server. No dependencies. Needs Node 20.12+ (for `process.loadEnvFile`). |
+| `server/index.js` | Plain Node `http` server on port 3000 (`PORT` to change). Loads `.env` from the repo root. Serves `site/` at `/` and `fixtures/` at `/fixtures/`. `GET /health` reports whether `TAVILY_API_KEY` and `ANTHROPIC_API_KEY` are set (true/false, never the values). `POST /match` returns 501 until Phase 2 wires `tavily → rank → checks`. |
+| `site/index.html` | Placeholder page with title and tagline; loads `styles.css` and `app.js`. Form and cards come in Phase 1. |
 | `site/styles.css` | Minimal mobile-width base style. |
-| `site/config.js` | `window.FMF_CONFIG` with `API_URL` (placeholder `workers.dev` URL) and `MOCK_MODE: true`. |
-| `site/app.js` | Empty stub for Phase 1. |
-| `worker/wrangler.toml` | Worker `first-mile-funds`, entry `src/index.js`, var `ALLOWED_ORIGIN = https://latinengineer.github.io`. No keys in the file. |
-| `worker/src/index.js` | Stub Worker: CORS (Pages origin + localhost), `OPTIONS` preflight, `GET /health` returns whether `TAVILY_API_KEY` and `ANTHROPIC_API_KEY` are set (true/false only, never the values), `POST /match` returns 501 until Phase 1. Tested locally with Node. |
-| `worker/.dev.vars.example` | Template for local secrets; copy to `.dev.vars` for `wrangler dev`. |
-| `worker/.gitignore` | Ignores `.dev.vars`, `.wrangler/`, `node_modules/` (root `.gitignore` doesn't cover `.dev.vars`). |
-| `.github/workflows/pages.yml` | On push to `main` (changes in `site/`, `fixtures/` or the workflow) or manual run: copies `site/` and `fixtures/` into `_site/` and deploys to GitHub Pages. |
+| `site/app.js` | Stub with `MOCK_MODE = true`; Phase 1 renders `/fixtures/sample-response.json`. |
+| `.env.example` | Names the two keys. Copy to `.env`. |
 
-⬜ **Turn on GitHub Pages** (Eric, manual): Settings → Pages → Source: GitHub Actions. Couldn't be done from Claude's session.
+For Irene: `rank.js`, `prompts.js` and `checks.js` go in `server/` as ES modules (`export`), and `index.js` will `import` them in Phase 2.
 
-⬜ **Deploy the Worker with secrets** (Eric, manual), in `worker/`:
-```
-npx wrangler login
-npx wrangler secret put TAVILY_API_KEY
-npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler deploy
-```
-Then open `https://first-mile-funds.<subdomain>.workers.dev/health` and confirm both keys show `true`, and put that URL (with `/match`) in `site/config.js` in Phase 2.
+✅ `.env` is git-ignored (`git check-ignore .env` matches `.gitignore`).
 
-⬜ **Cross-check by Irene** on PR #6.
+⬜ **Keys in `.env`** (Eric, on his laptop): `cp .env.example .env`, fill both keys, run `npm start`, open `http://localhost:3000/health` and confirm both show `true`.

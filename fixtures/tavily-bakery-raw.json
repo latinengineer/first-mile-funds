@@ -1,0 +1,36 @@
+{
+  "_note": "Real Tavily output, 2026-12-12, Corktown bakery persona. include_domains: motorcitymatch.com, degc.org, detroitmi.gov, michiganbusiness.org, sba.gov. Build rank.js against this shape.",
+  "query": "Detroit small business grant storefront facade improvement program apply",
+  "results": [
+    {
+      "url": "https://detroitmi.gov/news/detroit-businesses-gratiot7-mile-strategic-neighborhood-fund-area-get-financial-boost-facade",
+      "title": "Detroit businesses in Gratiot/7 Mile Strategic Neighborhood Fund ...",
+      "content": "14 small businesses within Gratiot/7 Mile microdistricts awarded up to $35000 for facade improvement grants, applications open for remaining",
+      "score": 0.586286
+    },
+    {
+      "url": "https://www.degc.org/post/detroit-to-award-more-than-1-million-in-grants-to-local-entrepreneurs",
+      "title": "Detroit to award more than $1 million in grants to local entrepreneurs",
+      "content": "The Detroit Economic Growth Corporation will award more than $1 million in small business grants across five programs between July and October 2026. Green Grocer, NextUp313, the Detroit Startup Fund, the Detroit Legacy Business Project and Motor City Match support entrepreneurs from first-time founders to established Detroit businesses. Grant amounts range from $1,500 to $50,000 depending on the program and business stage.",
+      "score": 0.504
+    },
+    {
+      "url": "https://www.motorcitymatch.com",
+      "title": "Motor City Match - From Idea to Opening",
+      "content": "ROUND 33 CLOSED. Round 31: January 7 - February 9, 2026. Round 32: May 1 - June 1, 2026. Round 33: September 1 - October 1, 2026; award selection October 1 - December 31, 2026; applicants notified by December 31, 2026. Tracks: Plan, Develop, Design, Cash, Building.",
+      "score": 0.463
+    },
+    {
+      "url": "https://detroitmi.gov/opportunities/business/detroit-legacy-business-project",
+      "title": "Detroit Legacy Business Project | City of Detroit",
+      "content": "Allowable uses include building repairs and renovations and facade improvement (signage and exterior beautification). Subject to change: August 2026 Round 4 application opens; October 5, 2026 Round 4 application closes; November 17, 2026 Round 4 recipients notified.",
+      "score": 0.432
+    },
+    {
+      "url": "https://detroitmi.gov/opportunities/business/detroit-legacy-business-project/apply-grant",
+      "title": "Apply for Grant | City of Detroit",
+      "content": "$15,000 and $50,000 grants provided as reimbursements or pre-payments for eligible projects. $5,000 microgrants disbursed on a prepayment basis. Each of Detroit's seven council districts receives a minimum of one $15,000 grant per round.",
+      "score": 0.417
+    }
+  ]
+}
