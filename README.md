@@ -1,3 +1,5 @@
+![First Mile Funds: Woodward Avenue at sunrise, lined with neighborhood shops, with the Detroit skyline ahead](assets/first-mile-funds-hero.png)
+
 # First Mile Funds
 
 **Woodward paved the first mile. Your block is next.**
